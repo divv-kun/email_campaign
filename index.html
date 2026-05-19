@@ -1,0 +1,1738 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Email Campaign Tool</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --purple-50: #eeedfe;
+        --purple-100: #cecbf6;
+        --purple-600: #534ab7;
+        --purple-800: #3c3489;
+        --teal-50: #e1f5ee;
+        --teal-600: #0f6e56;
+        --teal-800: #085041;
+        --amber-50: #faeeda;
+        --amber-600: #854f0b;
+        --amber-800: #633806;
+        --red-50: #fcebeb;
+        --red-600: #a32d2d;
+        --red-800: #791f1f;
+        --green-50: #eaf3de;
+        --green-600: #3b6d11;
+        --green-800: #27500a;
+        --gray-50: #f1efe8;
+        --gray-100: #d3d1c7;
+        --gray-600: #5f5e5a;
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #f8f7f5;
+        min-height: 100vh;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 2rem 1rem 4rem;
+        color: #1a1a1a;
+      }
+      .container {
+        width: 100%;
+        max-width: 680px;
+      }
+      .header {
+        margin-bottom: 2rem;
+      }
+      .header h1 {
+        font-size: 22px;
+        font-weight: 500;
+        color: #1a1a1a;
+        margin-bottom: 4px;
+      }
+      .header p {
+        font-size: 14px;
+        color: #6b6b68;
+      }
+      .step-indicator {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 1.5rem;
+      }
+      .step-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--purple-50);
+        color: var(--purple-800);
+        border: 0.5px solid var(--purple-100);
+      }
+      .step-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--purple-600);
+      }
+      .card {
+        background: #fff;
+        border: 0.5px solid #e0dfd8;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+      }
+      .card-title {
+        font-size: 15px;
+        font-weight: 500;
+        color: #1a1a1a;
+        margin-bottom: 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .card-title svg {
+        width: 18px;
+        height: 18px;
+        color: var(--purple-600);
+        flex-shrink: 0;
+      }
+      .field {
+        margin-bottom: 1rem;
+      }
+      .field:last-child {
+        margin-bottom: 0;
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        font-weight: 500;
+        color: #444441;
+        margin-bottom: 5px;
+      }
+      input[type="email"],
+      input[type="text"],
+      textarea,
+      input[type="file"] {
+        width: 100%;
+        padding: 8px 12px;
+        border: 0.5px solid #d3d1c7;
+        border-radius: 8px;
+        font-size: 14px;
+        font-family: inherit;
+        color: #1a1a1a;
+        background: #fff;
+        transition: border-color 0.15s;
+        outline: none;
+      }
+      input[type="email"]:focus,
+      input[type="text"]:focus,
+      textarea:focus {
+        border-color: var(--purple-600);
+        box-shadow: 0 0 0 3px var(--purple-50);
+      }
+      textarea {
+        resize: vertical;
+        min-height: 140px;
+        font-family: "SF Mono", "Fira Code", monospace;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      input[type="file"] {
+        padding: 6px 12px;
+        cursor: pointer;
+        color: #6b6b68;
+      }
+      .file-hint {
+        font-size: 12px;
+        color: #888780;
+        margin-top: 4px;
+      }
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 9px 20px;
+        background: var(--purple-600);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        font-family: inherit;
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          transform 0.1s;
+        white-space: nowrap;
+      }
+      .btn-primary:hover {
+        background: var(--purple-800);
+      }
+      .btn-primary:active {
+        transform: scale(0.98);
+      }
+      .btn-primary:disabled {
+        background: #b4b2a9;
+        cursor: not-allowed;
+        transform: none;
+      }
+      .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 9px 20px;
+        background: transparent;
+        color: #444441;
+        border: 0.5px solid #b4b2a9;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        font-family: inherit;
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          border-color 0.15s;
+        white-space: nowrap;
+      }
+      .btn-secondary:hover {
+        background: #f1efe8;
+        border-color: #888780;
+      }
+      .btn-secondary:active {
+        transform: scale(0.98);
+      }
+      .btn-teal {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 9px 20px;
+        background: var(--teal-600);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        font-family: inherit;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+      .btn-teal:hover {
+        background: var(--teal-800);
+      }
+      .btn-teal:active {
+        transform: scale(0.98);
+      }
+      .btn-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 1.25rem;
+      }
+      .error-box {
+        background: var(--red-50);
+        border: 0.5px solid #f09595;
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-size: 13px;
+        color: var(--red-800);
+        margin-bottom: 1rem;
+        display: none;
+      }
+      .warning-box {
+        background: var(--amber-50);
+        border: 0.5px solid #fac775;
+        border-radius: 8px;
+        padding: 12px 14px;
+        font-size: 13px;
+        color: var(--amber-800);
+        margin-bottom: 1rem;
+      }
+      .warning-box strong {
+        display: block;
+        margin-bottom: 4px;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--amber-600);
+      }
+      .smtp-banner {
+        display: none;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        background: var(--red-50);
+        border: 0.5px solid #f09595;
+        border-radius: 10px;
+        padding: 12px 14px;
+        color: var(--red-800);
+        font-size: 13px;
+        margin-bottom: 1rem;
+      }
+      .smtp-banner strong {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--red-600);
+      }
+      .dismiss-btn,
+      .copy-btn {
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      .dismiss-btn {
+        font-size: 18px;
+        line-height: 1;
+      }
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .toggle-label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 0;
+        cursor: pointer;
+      }
+      .toggle-label input {
+        position: absolute;
+        opacity: 0;
+      }
+      .toggle-switch {
+        width: 42px;
+        height: 24px;
+        border-radius: 999px;
+        background: #b4b2a9;
+        position: relative;
+        transition: background 0.15s;
+        flex-shrink: 0;
+      }
+      .toggle-switch::after {
+        content: "";
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        top: 3px;
+        left: 3px;
+        border-radius: 50%;
+        background: #fff;
+        transition: transform 0.15s;
+      }
+      .toggle-label input:checked + .toggle-switch {
+        background: var(--purple-600);
+      }
+      .toggle-label input:checked + .toggle-switch::after {
+        transform: translateX(18px);
+      }
+      .hint-panel {
+        margin-top: 0.75rem;
+        background: #fafaf8;
+        border: 0.5px solid #e0dfd8;
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 13px;
+        color: #444441;
+      }
+      .hint-panel summary {
+        cursor: pointer;
+        font-weight: 500;
+        color: var(--purple-800);
+      }
+      .hint-panel p {
+        margin-top: 8px;
+        line-height: 1.5;
+      }
+      .hint-example {
+        margin-top: 8px;
+        padding: 10px;
+        border-radius: 8px;
+        background: #fff;
+        border: 0.5px solid #e0dfd8;
+        font-family: "SF Mono", "Fira Code", monospace;
+        white-space: pre-wrap;
+      }
+      .inline-note {
+        margin-top: 8px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: var(--purple-50);
+        border: 0.5px solid var(--purple-100);
+        color: var(--purple-800);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .headers-panel {
+        display: none;
+        margin-top: 0.75rem;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: #fafaf8;
+        border: 0.5px solid #e0dfd8;
+      }
+      .headers-panel strong {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 12px;
+        color: var(--purple-800);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .review-textarea {
+        min-height: 170px;
+      }
+      .email-preview {
+        border: 0.5px solid #e0dfd8;
+        border-radius: 10px;
+        background: #fff;
+        overflow: hidden;
+      }
+      .preview-meta {
+        padding: 10px 12px;
+        border-bottom: 0.5px solid #e0dfd8;
+        background: #fafaf8;
+        color: #444441;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      .preview-body {
+        padding: 14px;
+        color: #1a1a1a;
+        font-size: 14px;
+        line-height: 1.6;
+        white-space: pre-wrap;
+      }
+      .copy-btn {
+        margin-top: 8px;
+        color: var(--purple-800);
+        font-weight: 500;
+      }
+      .success-box {
+        background: var(--green-50);
+        border: 0.5px solid #c0dd97;
+        border-radius: 12px;
+        padding: 2rem 1.5rem;
+        text-align: center;
+        display: none;
+      }
+      .success-icon {
+        width: 48px;
+        height: 48px;
+        background: var(--teal-50);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+      }
+      .success-icon svg {
+        width: 24px;
+        height: 24px;
+        color: var(--teal-600);
+      }
+      .success-box h2 {
+        font-size: 18px;
+        font-weight: 500;
+        color: var(--green-800);
+        margin-bottom: 6px;
+      }
+      .success-box p {
+        font-size: 14px;
+        color: var(--teal-600);
+      }
+      .spinner-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(248, 247, 245, 0.85);
+        backdrop-filter: blur(2px);
+        z-index: 100;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .spinner-overlay.active {
+        display: flex;
+      }
+      .spinner {
+        width: 36px;
+        height: 36px;
+        border: 2px solid #d3d1c7;
+        border-top-color: var(--purple-600);
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+      }
+      .spinner-label {
+        font-size: 13px;
+        color: #6b6b68;
+        font-weight: 500;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .template-preview {
+        background: #fafaf8;
+        border: 0.5px solid #e0dfd8;
+        border-radius: 8px;
+        padding: 12px 14px;
+        font-size: 13px;
+        font-family: "SF Mono", "Fira Code", monospace;
+        line-height: 1.7;
+        white-space: pre-wrap;
+        word-break: break-word;
+        color: #444441;
+        max-height: 200px;
+        overflow-y: auto;
+      }
+      .template-block {
+        margin-bottom: 1rem;
+      }
+      .template-block:last-child {
+        margin-bottom: 0;
+      }
+      .template-label {
+        font-size: 12px;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #888780;
+        margin-bottom: 6px;
+      }
+      .columns-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 1rem;
+      }
+      .col-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        font-weight: 500;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--purple-50);
+        color: var(--purple-800);
+        border: 0.5px solid var(--purple-100);
+      }
+      .col-badge svg {
+        width: 12px;
+        height: 12px;
+      }
+      .mapping-errors {
+        margin-top: 0.75rem;
+        padding: 10px 14px;
+        background: var(--red-50);
+        border: 0.5px solid #f09595;
+        border-radius: 8px;
+        font-size: 13px;
+        color: var(--red-800);
+      }
+      .mapping-errors ul {
+        padding-left: 1.25rem;
+        margin-top: 4px;
+      }
+      .mapping-errors li {
+        margin-bottom: 2px;
+      }
+      .section-divider {
+        border: none;
+        border-top: 0.5px solid #e0dfd8;
+        margin: 1.25rem 0;
+      }
+      /* Styled select dropdown */
+      select {
+        width: 100%;
+        padding: 8px 36px 8px 12px;
+        border: 0.5px solid #d3d1c7;
+        border-radius: 8px;
+        font-size: 14px;
+        font-family: inherit;
+        color: #1a1a1a;
+        background: #fff
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23888780' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+          no-repeat right 10px center;
+        background-size: 16px;
+        appearance: none;
+        -webkit-appearance: none;
+        cursor: pointer;
+        outline: none;
+        transition:
+          border-color 0.15s,
+          box-shadow 0.15s;
+      }
+      select:focus {
+        border-color: var(--purple-600);
+        box-shadow: 0 0 0 3px var(--purple-50);
+      }
+      select option {
+        font-size: 14px;
+        color: #1a1a1a;
+        background: #fff;
+        padding: 6px 12px;
+      }
+
+      /* Placeholder validation highlights in preview */
+      .ph-valid {
+        display: inline-block;
+        background: var(--green-50);
+        color: var(--green-800);
+        border: 1px solid #c0dd97;
+        border-radius: 4px;
+        padding: 0 4px;
+        font-family: "SF Mono", "Fira Code", monospace;
+        font-size: 0.9em;
+        font-weight: 500;
+      }
+      .ph-invalid {
+        display: inline-block;
+        background: var(--red-50);
+        color: var(--red-800);
+        border: 1px solid #f09595;
+        border-radius: 4px;
+        padding: 0 4px;
+        font-family: "SF Mono", "Fira Code", monospace;
+        font-size: 0.9em;
+        font-weight: 500;
+      }
+      /* Placeholder legend */
+      .ph-legend {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 8px;
+        font-size: 12px;
+        color: #6b6b68;
+        align-items: center;
+      }
+      .ph-legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .ph-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+        flex-shrink: 0;
+      }
+      .ph-dot.valid {
+        background: var(--green-600);
+      }
+      .ph-dot.invalid {
+        background: var(--red-600);
+      }
+
+      @media (max-width: 520px) {
+        body {
+          padding: 1rem 0.75rem 3rem;
+        }
+        .btn-row {
+          flex-direction: column;
+        }
+        .btn-primary,
+        .btn-secondary,
+        .btn-teal {
+          width: 100%;
+        }
+      }
+      /* Widen container for step 2 two-column layout */
+      .container.step2-wide {
+        max-width: 1100px;
+      }
+      /* Step 2 two-column layout for desktop */
+      .step2-layout {
+        display: flex;
+        gap: 1.25rem;
+        align-items: flex-start;
+      }
+      .step2-left {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+      .step2-right {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+      @media (max-width: 760px) {
+        .step2-layout {
+          flex-direction: column;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>Email Campaign Tool</h1>
+        <p>
+          Upload your CSV, customize your template, and send personalized emails
+          at scale.
+        </p>
+      </div>
+      <div id="errorBox" class="error-box" role="alert"></div>
+      <div id="smtpBanner" class="smtp-banner" role="alert">
+        <div>
+          <strong>SMTP delivery error</strong>
+          <div id="smtpBannerText"></div>
+        </div>
+        <button
+          class="dismiss-btn"
+          type="button"
+          onclick="hideSmtpBanner()"
+          aria-label="Dismiss SMTP error"
+        >
+          ×
+        </button>
+      </div>
+      <!-- Step 1: Upload Form -->
+      <div id="step1">
+        <div class="step-indicator">
+          <span class="step-pill"
+            ><span class="step-dot"></span>Step 1 of 2 — Upload & Preview</span
+          >
+        </div>
+        <div class="card">
+          <div class="card-title">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path
+                d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"
+              />
+            </svg>
+            Sender details
+          </div>
+          <div class="field">
+            <label for="senderEmail">Sender email</label>
+            <input
+              type="email"
+              id="senderEmail"
+              placeholder="you@example.com"
+              autocomplete="email"
+            />
+          </div>
+          <div class="field">
+            <label for="subject">Subject</label>
+            <input
+              type="text"
+              id="subject"
+              placeholder="e.g. Exciting opportunity at {{company}}"
+            />
+          </div>
+          <div class="field">
+            <label for="emailFormat">Email format</label>
+            <select id="emailFormat" onchange="updateTemplateHint()">
+              <option value="html">HTML</option>
+              <option value="text">Plain text</option>
+              <option value="both">Both</option>
+            </select>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path
+                d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"
+              />
+            </svg>
+            Email template
+          </div>
+          <div class="field">
+            <label for="template">Email template</label>
+            <textarea
+              id="template"
+              placeholder="<p>Dear {{name}},</p>
+<p>We noticed your role at {{company}} and wanted to reach out...</p>
+<p>Best regards</p>"
+            ></textarea>
+            <p class="file-hint">
+              Use <code>{{name}}</code>, <code>{{company}}</code>, or any column
+              name from your CSV as placeholders.
+            </p>
+
+            <details id="templateHint" class="hint-panel" open>
+              <summary>Template mode guidance</summary>
+              <p>
+                <b>HTML</b> for greater customizations <br /><b>Text</b> for
+                sending as plain text . <br />Use CSV columns names wrapped in
+                double braces; they are placeholders and will be replaced.
+              </p>
+              <p>
+                Valid placeholders come from your CSV headers, for example
+                <code>{{name}}</code>, <code>{{email}}</code>,
+                <code>{{company}}</code>, and <code>{{position}}</code>.
+              </p>
+              <div class="inline-note">
+                <code>{{xyz}}</code> is a placeholder. Replace
+                <code>xyz</code> with an exact column name from your file. For
+                example, if your file has a column named <code>name</code>,
+                write <code>Hi {{name}}</code> and it will be replaced with each
+                recipient's value from that column.
+              </div>
+              <p><b>EXAMPLE :</b></p>
+              <div id="hintHtml">
+                <div id="templateExample" class="hint-example">&lt;p&gt;Hi {{name}},&lt;/p&gt; &lt;p&gt;I noticed your work
+at {{company}} and wanted to reach out about a relevant
+opportunity.&lt;/p&gt; &lt;p&gt;Best regards,&lt;br&gt;Your
+Name&lt;/p&gt;
+                </div>
+              </div>
+              <div id="hintText" style="display: none">
+                <div class="hint-example" id="templateExampleText">Hi {{name}}, I noticed your work at {{company}} and wanted to
+reach out about a relevant opportunity. 
+Best regards, 
+Your Name
+                </div>
+              </div>
+              <button
+                class="copy-btn"
+                type="button"
+                onclick="copyTemplateExample()"
+              >
+                Copy example snippet
+              </button>
+            </details>
+          </div>
+          <div class="field">
+            <div class="toggle-row">
+              <label class="toggle-label" for="aiToggle">
+                <input
+                  type="checkbox"
+                  id="aiToggle"
+                  onchange="toggleAiContext()"
+                />
+                <span class="toggle-switch" aria-hidden="true"></span>
+                Use AI enhancement
+              </label>
+            </div>
+          </div>
+          <div class="field" id="aiContextField" hidden>
+            <label for="context">AI context</label>
+            <textarea
+              id="context"
+              placeholder="e.g. cold outreach to HR managers, professional but warm"
+            ></textarea>
+            <p class="file-hint">
+              This helps the AI understand what the campaign is for.
+            </p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path
+                d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"
+              />
+            </svg>
+            Recipient list
+          </div>
+          <div class="field">
+            <label for="csvFile">Upload CSV / Excel file</label>
+            <input
+              type="file"
+              id="csvFile"
+              accept=".csv,.xlsx,.xlsm,.xls"
+              onchange="handleFileSelected()"
+            />
+            <p class="file-hint">Accepted formats: .csv, .xlsx, .xlsm, .xls.</p>
+            <div id="headersPanel" class="headers-panel">
+              <strong>Detected file columns</strong>
+              <div id="headersList" class="columns-row"></div>
+              <p class="file-hint">
+                Use these names inside double braces, like
+                <code>{{company}}</code>, so the backend can replace them for
+                every recipient.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-primary" id="uploadBtn" onclick="handleUpload()">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"
+              />
+            </svg>
+            Upload & Analyse
+          </button>
+          <button
+            class="btn-secondary"
+            id="sendWithoutAiBtn"
+            onclick="handleDirectSend()"
+          >
+            Send without AI
+          </button>
+        </div>
+      </div>
+      <!-- Step 2: Review Panel -->
+      <div id="step2" style="display: none">
+        <div class="step-indicator">
+          <span class="step-pill"
+            ><span class="step-dot"></span>Step 2 of 2 — Review & Send</span
+          >
+        </div>
+        <div id="mappingErrorBox" style="display: none" class="mapping-errors">
+          <strong
+            style="display: block; margin-bottom: 4px; color: var(--red-600)"
+            >Column mapping issues</strong
+          >
+          <ul id="mappingErrorList"></ul>
+        </div>
+        <div id="issuesBox" class="warning-box" style="display: none">
+          <strong>Template issues detected</strong>
+          <span id="issuesText"></span>
+        </div>
+        <div class="step2-layout">
+          <!-- Left: template editors -->
+          <div class="step2-left">
+            <div class="card">
+              <div class="card-title">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                >
+                  <path
+                    d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.091z"
+                  />
+                  <path
+                    d="M18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z"
+                  />
+                </svg>
+                Templates
+              </div>
+              <p class="file-hint" style="margin-bottom: 1rem">
+                Review and edit either template before sending.
+              </p>
+              <div class="template-block" id="aiTemplateBlock">
+                <div class="template-label">AI improved version</div>
+                <textarea
+                  class="review-textarea"
+                  id="suggestedTemplateEdit"
+                  oninput="updateDeliveryPreview('suggested')"
+                ></textarea>
+              </div>
+              <hr class="section-divider" id="aiTemplateDivider" />
+              <div class="template-block" id="correctedTemplateBlock">
+                <div class="template-label">Your corrected template</div>
+                <textarea
+                  class="review-textarea"
+                  id="correctedTemplateEdit"
+                  oninput="updateDeliveryPreview('corrected')"
+                ></textarea>
+              </div>
+            </div>
+          </div>
+          <!-- Right: column mapping + preview + send buttons -->
+          <div class="step2-right">
+            <div class="card">
+              <div class="card-title">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                >
+                  <path
+                    d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"
+                  />
+                </svg>
+                Preview &amp; Send
+              </div>
+              <div class="template-label" style="margin-bottom: 0.5rem">
+                Detected CSV columns
+              </div>
+              <div class="columns-row" style="margin-top: 0">
+                <span class="col-badge">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path
+                      d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"
+                    />
+                  </svg>
+                  Email: <strong id="emailColBadge">—</strong>
+                </span>
+                <span class="col-badge">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path
+                      d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"
+                    />
+                  </svg>
+                  Name: <strong id="nameColBadge">—</strong>
+                </span>
+                <span class="col-badge">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path
+                      d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"
+                    />
+                  </svg>
+                  <span id="extraColLabel">Extra</span>:
+                  <strong id="companyColBadge">—</strong>
+                </span>
+              </div>
+              <hr class="section-divider" />
+              <div class="template-block">
+                <div class="template-label">How the email will be sent</div>
+                <div class="email-preview">
+                  <div class="preview-meta">
+                    <div>
+                      <strong>From:</strong> <span id="previewFrom">—</span>
+                    </div>
+                    <div>
+                      <strong>To:</strong> <span id="previewTo">—</span>
+                    </div>
+                    <div>
+                      <strong>Subject:</strong>
+                      <span id="previewSubject">—</span>
+                    </div>
+                    <div>
+                      <strong>Format:</strong> <span id="previewFormat">—</span>
+                    </div>
+                  </div>
+                  <div id="previewBody" class="preview-body">—</div>
+                </div>
+                <p class="file-hint">
+                  Placeholders are replaced inside n8n per recipient.
+                </p>
+                <div id="phLegend" class="ph-legend" style="display: none">
+                  <span class="ph-legend-item"
+                    ><span class="ph-dot valid"></span>Matched column</span
+                  >
+                  <span class="ph-legend-item"
+                    ><span class="ph-dot invalid"></span>Unknown /
+                    unmatched</span
+                  >
+                </div>
+              </div>
+              <div class="btn-row">
+                <button
+                  class="btn-teal"
+                  id="useAIBtn"
+                  onclick="handleSend(true)"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path
+                      d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.091z"
+                    />
+                  </svg>
+                  Use AI suggestion
+                </button>
+                <button
+                  class="btn-secondary"
+                  id="useMyBtn"
+                  onclick="handleSend(false)"
+                >
+                  Use my template
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Success -->
+      <div id="successBox" class="success-box">
+        <div class="success-icon">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
+          </svg>
+        </div>
+        <h2>Emails sent successfully</h2>
+        <p>
+          All recipients have been emailed. Check your sender inbox for delivery
+          status.
+        </p>
+        <div
+          class="btn-row"
+          style="justify-content: center; margin-top: 1.25rem"
+        >
+          <button class="btn-secondary" onclick="resetTool()">
+            Start a new campaign
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- Spinner -->
+    <div class="spinner-overlay" id="spinnerOverlay">
+      <div class="spinner"></div>
+      <div class="spinner-label" id="spinnerLabel">Analysing your file...</div>
+    </div>
+    <script>
+      const UPLOAD_URL = "http://localhost:5678/webhook/demoai";
+      const SEND_URL = "http://localhost:5678/webhook/upload";
+      let aiResponse = null;
+      let formData_senderEmail = "";
+      let formData_subject = "";
+      let formData_template = "";
+      let formData_context = "";
+      let formData_emailFormat = "html";
+      let formData_file = null;
+      let formData_headers = [];
+      let selectedTemplateSource = "corrected";
+      function showError(msg) {
+        const box = document.getElementById("errorBox");
+        box.textContent = msg;
+        box.style.display = "block";
+        box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      function hideError() {
+        document.getElementById("errorBox").style.display = "none";
+      }
+      function showSmtpBanner(errors) {
+        const banner = document.getElementById("smtpBanner");
+        const text = document.getElementById("smtpBannerText");
+        text.textContent = Array.isArray(errors)
+          ? errors.join(" ")
+          : String(errors || "SMTP delivery failed.");
+        banner.style.display = "flex";
+        banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      function hideSmtpBanner() {
+        document.getElementById("smtpBanner").style.display = "none";
+      }
+      function toggleAiContext() {
+        const enabled = document.getElementById("aiToggle").checked;
+        document.getElementById("aiContextField").hidden = !enabled;
+        document.getElementById("templateHint").style.display = enabled
+          ? "none"
+          : "block";
+      }
+      function updateTemplateHint() {
+        const format = document.getElementById("emailFormat").value;
+        const isText = format === "text";
+        document.getElementById("hintHtml").style.display = isText
+          ? "none"
+          : "block";
+        document.getElementById("hintText").style.display = isText
+          ? "block"
+          : "none";
+      }
+      async function copyTemplateExample() {
+        const format = document.getElementById("emailFormat").value;
+        const id =
+          format === "text" ? "templateExampleText" : "templateExample";
+        const snippet = document.getElementById(id).textContent;
+        await navigator.clipboard.writeText(snippet);
+      }
+      function parseCsvHeaders(text) {
+        const headers = [];
+        let cell = "";
+        let inQuotes = false;
+        const input = String(text || "").replace(/^\uFEFF/, "");
+        for (let i = 0; i < input.length; i++) {
+          const char = input[i];
+          const next = input[i + 1];
+          if (char === '"') {
+            if (inQuotes && next === '"') {
+              cell += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (char === "," && !inQuotes) {
+            headers.push(cell.trim().replace(/^\uFEFF/, ""));
+            cell = "";
+          } else if ((char === "\n" || char === "\r") && !inQuotes) {
+            headers.push(cell.trim().replace(/^\uFEFF/, ""));
+            return headers.filter(Boolean);
+          } else {
+            cell += char;
+          }
+        }
+        headers.push(cell.trim().replace(/^\uFEFF/, ""));
+        return headers.filter(Boolean);
+      }
+      async function readCsvHeaders(file) {
+        if (!file || !file.name.toLowerCase().endsWith(".csv")) return [];
+        return parseCsvHeaders(await file.text());
+      }
+      async function handleFileSelected() {
+        const file = document.getElementById("csvFile").files[0];
+        formData_headers = await readCsvHeaders(file);
+        renderHeaderPreview(formData_headers);
+      }
+      function renderHeaderPreview(headers) {
+        const panel = document.getElementById("headersPanel");
+        const list = document.getElementById("headersList");
+        if (!headers.length) {
+          panel.style.display = "none";
+          list.innerHTML = "";
+          return;
+        }
+        list.innerHTML = headers
+          .map(
+            (header) =>
+              `<span class="col-badge">{{${escapeHtml(header)}}}</span>`,
+          )
+          .join("");
+        panel.style.display = "block";
+      }
+      function guessColumn(headers, candidates, fallback) {
+        const normalize = (value) =>
+          String(value || "")
+            .trim()
+            .toLowerCase();
+        for (const candidate of candidates) {
+          const exact = headers.find(
+            (header) => normalize(header) === normalize(candidate),
+          );
+          if (exact) return exact;
+        }
+        for (const header of headers) {
+          if (
+            candidates.some((candidate) =>
+              normalize(header).includes(normalize(candidate)),
+            )
+          )
+            return header;
+        }
+        return fallback;
+      }
+      function buildManualReviewResponse(data) {
+        const headers = formData_headers;
+        const emailColumn =
+          data.emailColumn ||
+          guessColumn(headers, ["email", "e-mail", "mail"], "email");
+        const nameColumn =
+          data.nameColumn ||
+          guessColumn(headers, ["name", "full name", "first name"], "name");
+        const extraColumn =
+          data.extraColumn ||
+          guessColumn(
+            headers,
+            [
+              "company",
+              "organization",
+              "organisation",
+              "position",
+              "role",
+              "department",
+              "university",
+              "course",
+            ],
+            "",
+          );
+        return {
+          ...data,
+          skipAI: true,
+          mappingValid: true,
+          mappingErrors: [],
+          emailColumn,
+          nameColumn,
+          extraColumn,
+          extraColumnLabel: data.extraColumnLabel || extraColumn || "Extra",
+          templateIssues: data.templateIssues || "",
+          correctedTemplate: data.correctedTemplate || formData_template,
+          suggestedTemplate: data.suggestedTemplate || "",
+        };
+      }
+      async function parseJsonResponse(res) {
+        const text = await res.text();
+        if (!text) return {};
+        try {
+          return JSON.parse(text);
+        } catch {
+          return { message: text };
+        }
+      }
+      function normalizeMessages(value) {
+        if (!value) return [];
+        return Array.isArray(value) ? value.filter(Boolean) : [String(value)];
+      }
+      function normalizeAnalysisResponse(data) {
+        const output =
+          data && typeof data === "object" && data.output ? data.output : data;
+        if (!output || typeof output !== "object") return {};
+        if (typeof output.mappingValid === "undefined") {
+          output.mappingValid = !normalizeMessages(output.mappingErrors).length;
+        }
+        return output;
+      }
+      function renderBackendMessages(data) {
+        data = normalizeAnalysisResponse(data);
+        if (!data || typeof data !== "object") return;
+        const mappingErrors = normalizeMessages(data.mappingErrors);
+        if (mappingErrors.length) {
+          const mb = document.getElementById("mappingErrorBox");
+          const ul = document.getElementById("mappingErrorList");
+          ul.innerHTML = mappingErrors
+            .map((e) => `<li>${escapeHtml(e)}</li>`)
+            .join("");
+          mb.style.display = "block";
+        }
+        const templateMessages = Array.from(
+          new Set(
+            normalizeMessages(data.templateIssues).concat(
+              normalizeMessages(data.warnings),
+              normalizeMessages(data.aiWarnings),
+            ),
+          ),
+        );
+        if (templateMessages.length) {
+          const ib = document.getElementById("issuesBox");
+          document.getElementById("issuesText").textContent =
+            templateMessages.join(" ");
+          ib.style.display = "block";
+        }
+        const smtpErrors = normalizeMessages(data.smtpErrors);
+        if (smtpErrors.length) showSmtpBanner(smtpErrors);
+      }
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+      function showSpinner(label) {
+        document.getElementById("spinnerLabel").textContent = label;
+        document.getElementById("spinnerOverlay").classList.add("active");
+      }
+      function hideSpinner() {
+        document.getElementById("spinnerOverlay").classList.remove("active");
+      }
+      async function handleUpload() {
+        hideError();
+        hideSmtpBanner();
+        const senderEmail = document.getElementById("senderEmail").value.trim();
+        const subject = document.getElementById("subject").value.trim();
+        const template = document.getElementById("template").value.trim();
+        const useAI = document.getElementById("aiToggle").checked;
+        const context = useAI
+          ? document.getElementById("context").value.trim()
+          : "";
+        const emailFormat = document.getElementById("emailFormat").value;
+        const fileInput = document.getElementById("csvFile");
+        const file = fileInput.files[0];
+        if (!senderEmail || !subject || !template || !file) {
+          showError(
+            "All fields are required. Please fill in every field and upload a file.",
+          );
+          return;
+        }
+        const allowed = [".csv", ".xlsx", ".xlsm", ".xls"];
+        const ext = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
+        if (!allowed.includes(ext)) {
+          showError(
+            "Invalid file type. Please upload a .csv, .xlsx, .xlsm, or .xls file.",
+          );
+          return;
+        }
+        formData_senderEmail = senderEmail;
+        formData_subject = subject;
+        formData_template = template;
+        formData_context = context;
+        formData_emailFormat = emailFormat;
+        formData_file = file;
+        formData_headers = await readCsvHeaders(file);
+        renderHeaderPreview(formData_headers);
+        const fd = new FormData();
+        fd.append("senderEmail", senderEmail);
+        fd.append("subject", subject);
+        fd.append("template", template);
+        fd.append("context", context);
+        fd.append("emailFormat", emailFormat);
+        fd.append("useAI", String(useAI));
+        fd.append("data0", file);
+        showSpinner("Uploading and analysing your file...");
+        document.getElementById("uploadBtn").disabled = true;
+        document.getElementById("sendWithoutAiBtn").disabled = true;
+        try {
+          const res = await fetch(UPLOAD_URL, { method: "POST", body: fd });
+          const data = await parseJsonResponse(res);
+          if (!res.ok) {
+            renderBackendMessages(data);
+            throw new Error(data.message || `Server error: ${res.status}`);
+          }
+          aiResponse = normalizeAnalysisResponse(data);
+          if (aiResponse.skipAI)
+            aiResponse = buildManualReviewResponse(aiResponse);
+          renderStep2(aiResponse);
+          renderBackendMessages(aiResponse);
+        } catch (err) {
+          showError(
+            "Failed to reach the n8n AI webhook. Make sure it is running at localhost:5678. (" +
+              err.message +
+              ")",
+          );
+        } finally {
+          hideSpinner();
+          document.getElementById("uploadBtn").disabled = false;
+          document.getElementById("sendWithoutAiBtn").disabled = false;
+        }
+      }
+      async function handleDirectSend() {
+        hideError();
+        hideSmtpBanner();
+        const senderEmail = document.getElementById("senderEmail").value.trim();
+        const subject = document.getElementById("subject").value.trim();
+        const template = document.getElementById("template").value.trim();
+        const emailFormat = document.getElementById("emailFormat").value;
+        const fileInput = document.getElementById("csvFile");
+        const file = fileInput.files[0];
+        if (!senderEmail || !subject || !template || !file) {
+          showError(
+            "All fields are required. Please fill in every field and upload a file.",
+          );
+          return;
+        }
+        const allowed = [".csv", ".xlsx", ".xlsm", ".xls"];
+        const ext = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
+        if (!allowed.includes(ext)) {
+          showError(
+            "Invalid file type. Please upload a .csv, .xlsx, .xlsm, or .xls file.",
+          );
+          return;
+        }
+        formData_senderEmail = senderEmail;
+        formData_subject = subject;
+        formData_template = template;
+        formData_context = "";
+        formData_emailFormat = emailFormat;
+        formData_file = file;
+        formData_headers = await readCsvHeaders(file);
+        renderHeaderPreview(formData_headers);
+        aiResponse = buildManualReviewResponse({});
+        renderStep2(aiResponse);
+      }
+      function renderStep2(data) {
+        data = normalizeAnalysisResponse(data);
+        hideSmtpBanner();
+        document.getElementById("issuesBox").style.display = "none";
+        document.getElementById("mappingErrorBox").style.display = "none";
+        document.getElementById("mappingErrorList").innerHTML = "";
+        if (data.templateIssues && data.templateIssues.trim()) {
+          const ib = document.getElementById("issuesBox");
+          document.getElementById("issuesText").textContent =
+            data.templateIssues;
+          ib.style.display = "block";
+        }
+        if (
+          !data.mappingValid &&
+          data.mappingErrors &&
+          data.mappingErrors.length
+        ) {
+          const mb = document.getElementById("mappingErrorBox");
+          const ul = document.getElementById("mappingErrorList");
+          ul.innerHTML = data.mappingErrors
+            .map((e) => `<li>${escapeHtml(e)}</li>`)
+            .join("");
+          mb.style.display = "block";
+        }
+        document.getElementById("suggestedTemplateEdit").value =
+          data.suggestedTemplate || "";
+        document.getElementById("correctedTemplateEdit").value =
+          data.correctedTemplate || formData_template;
+        document.getElementById("emailColBadge").textContent =
+          data.emailColumn || "?";
+        document.getElementById("nameColBadge").textContent =
+          data.nameColumn || "?";
+        document.getElementById("extraColLabel").textContent =
+          data.extraColumnLabel || "Extra";
+        document.getElementById("companyColBadge").textContent =
+          data.extraColumn || "?";
+        const hasSuggestion = Boolean(data.suggestedTemplate && !data.skipAI);
+        // Show/hide AI suggestion panel based on whether AI was used
+        const aiTemplateBlock = document.getElementById("aiTemplateBlock");
+        const aiTemplateDivider = document.getElementById("aiTemplateDivider");
+        if (aiTemplateBlock) {
+          aiTemplateBlock.style.display = hasSuggestion ? "block" : "none";
+        }
+        if (aiTemplateDivider) {
+          aiTemplateDivider.style.display = hasSuggestion ? "block" : "none";
+        }
+        document.getElementById("useAIBtn").style.display = hasSuggestion
+          ? "inline-flex"
+          : "none";
+        document.getElementById("useAIBtn").disabled = !data.mappingValid;
+        document.getElementById("useMyBtn").disabled = !data.mappingValid;
+        document.getElementById("step2").style.display = "block";
+        document.querySelector(".container").classList.add("step2-wide");
+        updateDeliveryPreview(hasSuggestion ? "suggested" : "corrected");
+        document
+          .getElementById("step2")
+          .scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      function getEditedTemplate(source) {
+        const id =
+          source === "suggested"
+            ? "suggestedTemplateEdit"
+            : "correctedTemplateEdit";
+        return document.getElementById(id).value.trim();
+      }
+      function highlightPlaceholders(text, headers) {
+        // Escape HTML first for text content, then restore valid placeholders with highlights
+        const escaped = text
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+        const normalized = headers.map((h) => h.trim().toLowerCase());
+        return escaped.replace(/\{\{([^}]+)\}\}/g, (match, key) => {
+          const isValid = normalized.includes(key.trim().toLowerCase());
+          const cls = isValid ? "ph-valid" : "ph-invalid";
+          return `<span class="${cls}">{{${escapeHtml(key)}}}</span>`;
+        });
+      }
+      function updateDeliveryPreview(source = selectedTemplateSource) {
+        selectedTemplateSource = source;
+        const template = getEditedTemplate(source) || formData_template;
+        const format = formData_emailFormat || "html";
+        const emailColumn =
+          aiResponse?.emailColumn ||
+          guessColumn(formData_headers, ["email", "e-mail", "mail"], "email");
+        document.getElementById("previewFrom").textContent =
+          formData_senderEmail || "—";
+        document.getElementById("previewTo").textContent =
+          `Each recipient from {{${emailColumn}}}`;
+        document.getElementById("previewSubject").textContent =
+          formData_subject || "—";
+        document.getElementById("previewFormat").textContent = format;
+
+        const body = document.getElementById("previewBody");
+
+        // Always validate placeholders regardless of AI path
+        const headers = formData_headers || [];
+        const hasPhs = /\{\{[^}]+\}\}/.test(template || "");
+        document.getElementById("phLegend").style.display = hasPhs
+          ? "flex"
+          : "none";
+        if (format === "html" || format === "both") {
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(template || "—", "text/html");
+          const textNodes = [];
+          const walker = document.createTreeWalker(
+            doc.body,
+            NodeFilter.SHOW_TEXT,
+          );
+          let node;
+          while ((node = walker.nextNode())) textNodes.push(node);
+          textNodes.forEach((tn) => {
+            const replaced = tn.textContent.replace(
+              /\{\{([^}]+)\}\}/g,
+              (match, key) => {
+                const isValid = headers
+                  .map((h) => h.toLowerCase())
+                  .includes(key.trim().toLowerCase());
+                return `<PHSPAN class="${isValid ? "ph-valid" : "ph-invalid"}">{{${key}}}</PHSPAN>`;
+              },
+            );
+            if (replaced !== tn.textContent) {
+              const span = document.createElement("span");
+              span.innerHTML = replaced.replace(/PHSPAN/g, "span");
+              tn.parentNode.replaceChild(span, tn);
+            }
+          });
+          body.innerHTML = doc.body.innerHTML || "—";
+        } else {
+          body.innerHTML = highlightPlaceholders(template || "—", headers);
+        }
+
+        // Show/hide the correctedTemplateEdit textarea label based on format
+        const correctedBlock = document.getElementById(
+          "correctedTemplateBlock",
+        );
+        if (correctedBlock) {
+          const labelEl = correctedBlock.querySelector(".template-label");
+          if (labelEl) {
+            labelEl.textContent =
+              format === "html" || format === "both"
+                ? "Your template (HTML)"
+                : "Your template (plain text)";
+          }
+        }
+      }
+      async function sendCampaign({
+        chosenTemplate,
+        emailColumn,
+        nameColumn,
+        extraColumn,
+        extraColumnLabel,
+      }) {
+        if (!formData_file) {
+          throw new Error("No uploaded file found for sending.");
+        }
+        const fd = new FormData();
+        fd.append("senderEmail", formData_senderEmail);
+        fd.append("subject", formData_subject);
+        fd.append("template", formData_template);
+        fd.append("chosenTemplate", chosenTemplate || formData_template);
+        fd.append("context", formData_context);
+        fd.append("emailFormat", formData_emailFormat);
+        fd.append("emailColumn", emailColumn || "email");
+        fd.append("nameColumn", nameColumn || "name");
+        fd.append("extraColumn", extraColumn || "");
+        fd.append("extraColumnLabel", extraColumnLabel || "");
+        fd.append("data0", formData_file);
+
+        const res = await fetch(SEND_URL, { method: "POST", body: fd });
+        const data = await parseJsonResponse(res);
+        if (!res.ok) {
+          renderBackendMessages(data);
+          throw new Error(data.message || `Server error: ${res.status}`);
+        }
+        if (!data.sent) {
+          renderBackendMessages(data);
+          throw new Error(data.message || "Email sending failed.");
+        }
+        document.getElementById("step1").style.display = "none";
+        document.getElementById("step2").style.display = "none";
+        document.querySelector(".container").classList.remove("step2-wide");
+        document.getElementById("successBox").style.display = "block";
+        document
+          .getElementById("successBox")
+          .scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      async function handleSend(useAI) {
+        hideError();
+        hideSmtpBanner();
+        if (!aiResponse) {
+          showError(
+            "No upload response found. Please go back and upload again.",
+          );
+          return;
+        }
+        const templateSource = useAI ? "suggested" : "corrected";
+        const chosenTemplate =
+          getEditedTemplate(templateSource) || formData_template;
+        updateDeliveryPreview(templateSource);
+        document.getElementById("useAIBtn").disabled = true;
+        document.getElementById("useMyBtn").disabled = true;
+        showSpinner("Sending emails to all recipients...");
+        try {
+          await sendCampaign({
+            chosenTemplate,
+            emailColumn: aiResponse.emailColumn,
+            nameColumn: aiResponse.nameColumn,
+            extraColumn: aiResponse.extraColumn,
+            extraColumnLabel: aiResponse.extraColumnLabel,
+          });
+        } catch (err) {
+          showError(
+            "Failed to send emails. Check your n8n send webhook. (" +
+              err.message +
+              ")",
+          );
+        } finally {
+          hideSpinner();
+          document.getElementById("useAIBtn").disabled = false;
+          document.getElementById("useMyBtn").disabled = false;
+        }
+      }
+      function resetTool() {
+        aiResponse = null;
+        formData_senderEmail = formData_subject = formData_template = "";
+        formData_context = "";
+        formData_emailFormat = "html";
+        formData_file = null;
+        formData_headers = [];
+        selectedTemplateSource = "corrected";
+        document.getElementById("senderEmail").value = "";
+        document.getElementById("subject").value = "";
+        document.getElementById("template").value = "";
+        document.getElementById("context").value = "";
+        document.getElementById("aiToggle").checked = false;
+        toggleAiContext();
+        document.getElementById("emailFormat").value = "html";
+        document.getElementById("csvFile").value = "";
+        document.getElementById("step2").style.display = "none";
+        document.getElementById("successBox").style.display = "none";
+        document.getElementById("issuesBox").style.display = "none";
+        document.getElementById("mappingErrorBox").style.display = "none";
+        document.getElementById("mappingErrorList").innerHTML = "";
+        document.getElementById("suggestedTemplateEdit").value = "";
+        document.getElementById("correctedTemplateEdit").value = "";
+        document.getElementById("emailColBadge").textContent = "—";
+        document.getElementById("nameColBadge").textContent = "—";
+        document.getElementById("companyColBadge").textContent = "—";
+        document.getElementById("extraColLabel").textContent = "Extra";
+        renderHeaderPreview([]);
+        document.getElementById("previewFrom").textContent = "—";
+        document.getElementById("previewTo").textContent = "—";
+        document.getElementById("previewSubject").textContent = "—";
+        document.getElementById("previewFormat").textContent = "—";
+        document.getElementById("previewBody").textContent = "—";
+        document.getElementById("phLegend").style.display = "none";
+        document.getElementById("step1").style.display = "block";
+        hideError();
+        hideSmtpBanner();
+        document.querySelector(".container").classList.remove("step2-wide");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      toggleAiContext();
+    </script>
+  </body>
+</html>

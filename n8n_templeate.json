@@ -1,0 +1,990 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "upload",
+        "responseMode": "responseNode",
+        "options": {
+          "binaryPropertyName": "data0",
+          "rawBody": false
+        }
+      },
+      "id": "bed65329-8fef-46b3-b3d1-fbcce5a0a791",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [352, 2880],
+      "webhookId": "cb7543bb-d8f8-478d-9802-a70d5c9e60b8"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "csv-check",
+              "leftValue": "={{ \n  (() => {\n    const key = Object.keys($binary).find(k => /^data/.test(k));\n    return key ? ($binary[key].fileExtension || \"\").toLowerCase() : \"\";\n  })()\n}}",
+              "rightValue": "csv",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "89cfed3d-7fcf-4c87-8efa-c7c26292768a",
+      "name": "Is CSV?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [576, 2880]
+    },
+    {
+      "parameters": {
+        "options": {
+          "enableBOM": true
+        }
+      },
+      "id": "a6bc3dc6-217a-4b18-91c5-dd4473681056",
+      "name": "Extract CSV1",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [1472, 2592]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "xlsx-check",
+              "leftValue": "={{\n  (() => {\n    const key = Object.keys($binary).find(k => /^data/.test(k));\n    if (!key) return false;\n    return [\"xlsx\", \"xlsm\"].includes((($binary[key].fileExtension || \"\")).toLowerCase());\n  })()\n}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ade22105-ca83-4eaf-a230-5742d4bf6b7d",
+      "name": "Is XLSX or XLSM?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [800, 2976]
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {}
+      },
+      "id": "f0369e67-8657-469e-be1d-d760032650bb",
+      "name": "Extract XLSX1",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [1472, 2784]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "xls-check",
+              "leftValue": "={{\n  (() => {\n    const key = Object.keys($binary).find(k => /^data/.test(k));\n    return key ? (($binary[key].fileExtension || \"\").toLowerCase()) : \"\";\n  })()\n}}",
+              "rightValue": "xls",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1473ded1-65c4-430c-8e31-fe5e7dc1e615",
+      "name": "Is XLS?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [1024, 3072]
+    },
+    {
+      "parameters": {
+        "operation": "xls",
+        "options": {}
+      },
+      "id": "c6c9cb97-e1c1-46b0-a90f-35468ac4cd7b",
+      "name": "Extract XLS1",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [1472, 2976]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ ({ sent: false, message: \"Unsupported file type. Supported types: csv, xlsx, xlsm, xls\" }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "4528d36d-8370-44e3-b0f8-39eea2d90ff2",
+      "name": "Respond Unsupported Type1",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [1248, 3168]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ ({ sent: true, message: \"Emails sent successfully\" }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "75ee9c39-f7d3-4f7f-b1c5-dac052634695",
+      "name": "Respond Success1",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [2368, 2784]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Is CSV?1').item.json.body.senderEmail }}",
+        "toEmail": "={{ $('Extract CSV1').item.json.email }}",
+        "subject": "={{ $('Is CSV?1').item.json.body.subject }}",
+        "html": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [2144, 2880],
+      "id": "7452c9d1-6f68-4dd6-819f-6f23bcf1548c",
+      "name": "Send email1",
+      "webhookId": "ebb14894-aaf8-4bbb-a135-e672631b36b2",
+      "credentials": {
+        "smtp": {
+          "id": "LWWzPbSunpkxXk4Y",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "demoai",
+        "responseMode": "responseNode",
+        "options": {
+          "binaryPropertyName": "data",
+          "rawBody": false
+        }
+      },
+      "id": "c4a75c63-33a9-42a9-b260-d76cd0c904a4",
+      "name": "Webhook1",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [352, 3776],
+      "webhookId": "28a2d00c-cef5-441b-bfce-aaabdc4636d7"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "use-ai",
+              "leftValue": "={{ $json.body.useAI === true || $json.body.useAI === \"true\" }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c7db2465-5efc-4bcb-bada-08a94b1d6028",
+      "name": "Use AI?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [576, 3776]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "csv-check",
+              "leftValue": "={{ \n  (() => {\n    const key = Object.keys($binary).find(k => /^data/.test(k));\n    return key ? ($binary[key].fileExtension || \"\").toLowerCase() : \"\";\n  })()\n}}",
+              "rightValue": "csv",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e95801c0-ed51-4e77-9813-7d43abd89fe2",
+      "name": "Is CSV?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [800, 3680]
+    },
+    {
+      "parameters": {
+        "options": {
+          "enableBOM": true
+        }
+      },
+      "id": "91047f92-1f8b-44c2-9abf-26a8a48d5f4b",
+      "name": "Extract CSV",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [1696, 3392]
+    },
+    {
+      "parameters": {
+        "jsCode": "const firstItem = items[0]?.json ?? {};\nconst headers = Object.keys(firstItem);\nconst sampleRow = firstItem;\nconst body = $('Webhook1').first().json.body || {};\n\nreturn [{\n  json: {\n    headers,\n    sampleRow,\n    userTemplate: body.template || '',\n    context: body.context || 'general email campaign',\n    emailFormat: body.emailFormat || 'html'\n  }\n}];"
+      },
+      "id": "f84ec872-e3ff-4b79-9103-54dc77d45722",
+      "name": "Prepare AI Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1920, 3584]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "xlsx-check",
+              "leftValue": "={{\n  (() => {\n    const key = Object.keys($binary).find(k => /^data/.test(k));\n    if (!key) return false;\n    return [\"xlsx\", \"xlsm\"].includes((($binary[key].fileExtension || \"\")).toLowerCase());\n  })()\n}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "82e2c723-2fcc-4aea-bc39-5ca76d270dac",
+      "name": "Is XLSX or XLSM?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [1024, 3776]
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {}
+      },
+      "id": "a959a48d-5e01-42bc-9da0-5234be217e5b",
+      "name": "Extract XLSX",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [1696, 3584]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "xls-check",
+              "leftValue": "={{\n  (() => {\n    const key = Object.keys($binary).find(k => /^data/.test(k));\n    return key ? (($binary[key].fileExtension || \"\").toLowerCase()) : \"\";\n  })()\n}}",
+              "rightValue": "xls",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0aff28bb-dc50-4233-ba75-cc9652941efc",
+      "name": "Is XLS?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [1248, 3872]
+    },
+    {
+      "parameters": {
+        "operation": "xls",
+        "options": {}
+      },
+      "id": "a2b88b5e-549a-4859-ada9-6e0a670915f9",
+      "name": "Extract XLS",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [1696, 3776]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ ({ mappingValid: false, mappingErrors: [\"Unsupported file type. Supported types: csv, xlsx, xlsm, xls\"] }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "ce22954c-26e9-4483-81be-08d1b4d005a1",
+      "name": "Respond Unsupported Type",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [1472, 3968]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ ({ skipAI: true, senderEmail: $json.body.senderEmail, subject: $json.body.subject, template: $json.body.template, context: $json.body.context ?? \"\", emailFormat: $json.body.emailFormat ?? \"html\" }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "2919266d-11ef-40c5-ace3-908a3dade51b",
+      "name": "Respond Skip AI",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [800, 3872]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"emailColumn\": { \"type\": \"string\", \"description\": \"The column name containing email addresses\" },\n    \"nameColumn\": { \"type\": \"string\", \"description\": \"The column name containing the recipient's name\" },\n    \"extraColumn\": { \"type\": \"string\", \"description\": \"Another useful personalization column like company, university, department or course. Return empty string if none.\" },\n    \"extraColumnLabel\": { \"type\": \"string\", \"description\": \"What the extra column represents, such as company, university, department or course. Return empty string if none.\" },\n    \"templateIssues\": { \"type\": \"string\", \"description\": \"Problems found in the provided template. Return empty string if the template is already fine.\" },\n    \"correctedTemplate\": { \"type\": \"string\", \"description\": \"A corrected version of the user's template that preserves the user's intent.\" },\n    \"suggestedTemplate\": { \"type\": \"string\", \"description\": \"A stronger improved template suggestion tailored to the campaign context.\" }\n  },\n  \"required\": [\"emailColumn\", \"nameColumn\", \"correctedTemplate\", \"suggestedTemplate\"]\n}"
+      },
+      "id": "49a51fd1-9440-4a51-9b8b-e24a55322ec0",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [2280, 3808]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "929a9df3-a9b8-470a-a7a9-df62f5146f34",
+      "name": "Respond with Suggestion",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [2496, 3584]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Headers: {{ JSON.stringify($json.headers) }}\nSample row: {{ JSON.stringify($json.sampleRow) }}\nEmail format: {{ $json.emailFormat }}\nUser template: {{ $json.userTemplate }}\nCampaign context: {{ $json.context }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an email campaign assistant.\n\nDo exactly these tasks and nothing else:\n1. Identify the column holding recipient email addresses and the column holding recipient names. If there is another useful personalization column, return it as extraColumn and describe it in extraColumnLabel.\n2. Validate the user template for the provided email format. If placeholders or formatting are wrong, correct the template and explain the issue briefly in templateIssues. If it is already acceptable, return templateIssues as an empty string and return the original template as correctedTemplate.\n3. Create a stronger suggestedTemplate tailored to the campaign context.\n\nUse placeholders like {{name}} and either a specific header placeholder or {{extra}} when relevant. Return only the structured output.",
+          "maxIterations": 4
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [2144, 3584],
+      "id": "21b872dc-8345-40c0-8092-7966fd0ef29f",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemma-4-26b-a4b-it",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [2152, 3808],
+      "id": "83b4f620-f832-4b37-9264-58fb323a293d",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "2Yndl7SDa2m29Abg",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const binaryData = $input.last().binary;\nconst jsonData = $input.last().json;\n\nlet output = [];\n\nObject.keys(binaryData).forEach(key => {\n  output.push({\n    json: jsonData,\n    binary: { data: binaryData[key] }\n  });\n});\n\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1248, 2592],
+      "id": "88b99bd1-a9fe-4706-88b7-c66d84a197de",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "const binaryData = $input.last().binary;\nconst jsonData = $input.last().json;\n\nlet output = [];\n\nObject.keys(binaryData).forEach(key => {\n  output.push({\n    json: jsonData,\n    binary: { data: binaryData[key] }\n  });\n});\n\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1248, 2784],
+      "id": "af63fb84-2d5c-42e2-8151-02e5a198c6a6",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const binaryData = $input.last().binary;\nconst jsonData = $input.last().json;\n\nlet output = [];\n\nObject.keys(binaryData).forEach(key => {\n  output.push({\n    json: jsonData,\n    binary: { data: binaryData[key] }\n  });\n});\n\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1248, 2976],
+      "id": "fd17e6b6-4457-45f2-8463-76ee7d920d02",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const binaryData = $input.last().binary;\nconst jsonData = $input.last().json;\n\nlet output = [];\n\nObject.keys(binaryData).forEach(key => {\n  output.push({\n    json: jsonData,\n    binary: { data: binaryData[key] }\n  });\n});\n\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1472, 3392],
+      "id": "e8e4850c-4ddb-4220-8fc4-cc626a334c38",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "jsCode": "const binaryData = $input.last().binary;\nconst jsonData = $input.last().json;\n\nlet output = [];\n\nObject.keys(binaryData).forEach(key => {\n  output.push({\n    json: jsonData,\n    binary: { data: binaryData[key] }\n  });\n});\n\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1472, 3584],
+      "id": "dd9eedb5-d93d-496c-8912-a674a997eb49",
+      "name": "Code in JavaScript4"
+    },
+    {
+      "parameters": {
+        "jsCode": "const binaryData = $input.last().binary;\nconst jsonData = $input.last().json;\n\nlet output = [];\n\nObject.keys(binaryData).forEach(key => {\n  output.push({\n    json: jsonData,\n    binary: { data: binaryData[key] }\n  });\n});\n\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1472, 3776],
+      "id": "305ceeed-fdba-46c6-8fd4-8a09e94a1792",
+      "name": "Code in JavaScript5"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Is CSV?1').item.json.body.senderEmail }}",
+        "toEmail": "={{ $('Extract CSV1').item.json.email }}",
+        "subject": "={{ $('Is CSV?1').item.json.body.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [2144, 2688],
+      "id": "999a410d-fb71-48a5-9713-4b67c5f147f4",
+      "name": "Send email",
+      "webhookId": "ebb14894-aaf8-4bbb-a135-e672631b36b2",
+      "credentials": {
+        "smtp": {
+          "id": "LWWzPbSunpkxXk4Y",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5e7bf1ae-b923-4446-b60f-58fd1c39a038",
+              "leftValue": "={{ $('Webhook').item.json.body.emailFormat }}",
+              "rightValue": "html",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [1696, 2784],
+      "id": "af3dc7b1-a499-43a7-a5c0-833476116566",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $('Webhook').first().json.body || {};\nconst template = body.body || body.chosenTemplate || '';\nconst emailCol = body.emailColumn || 'email';\nconst nameCol = body.nameColumn || 'name';\n\nconst normalize = (value) => String(value || '').trim().replace(/^\\uFEFF/, '').toLowerCase();\n\nconst resolveFieldValue = (row, target) => {\n  if (!target) return '';\n  const desired = normalize(target);\n  for (const [key, value] of Object.entries(row)) {\n    if (normalize(key) === desired) return value ?? '';\n  }\n  return '';\n};\n\nconst placeholderRegex = /\\{\\{\\s*([^}]+?)\\s*\\}\\}/g;\nconst newItems = [];\n\nfor (let i = 0; i < items.length; i++) {\n  const row = items[i].json || {};\n\n  const replacements = {};\n  for (const [key, value] of Object.entries(row)) {\n    replacements[normalize(key)] = value == null ? '' : String(value);\n  }\n\n  const renderedBody = String(template).replace(placeholderRegex, (_, token) => {\n    return replacements[normalize(token)] ?? '';\n  });\n\n  newItems.push({\n    json: {\n      email: resolveFieldValue(row, emailCol),\n      body: renderedBody,          // just \"body\" ✅\n    },\n    pairedItem: i,\n  });\n}\n\nreturn newItems;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1920, 2880],
+      "id": "fd6cde74-9b14-4edc-a115-b424e6336601",
+      "name": "Code in JavaScript7"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $('Webhook').first().json.body || {};\nconst template = body.body || body.chosenTemplate || '';\nconst emailCol = body.emailColumn || 'email';\n\nconst normalize = (value) => String(value || '').trim().replace(/^\\uFEFF/, '').toLowerCase();\n\nconst resolveFieldValue = (row, target) => {\n  if (!target) return '';\n  const desired = normalize(target);\n  for (const [key, value] of Object.entries(row)) {\n    if (normalize(key) === desired) return value ?? '';\n  }\n  return '';\n};\n\nconst placeholderRegex = /\\{\\{\\s*([^}]+?)\\s*\\}\\}/g;\nconst newItems = [];\n\nfor (let i = 0; i < items.length; i++) {\n  const row = items[i].json || {};\n\n  const replacements = {};\n  for (const [key, value] of Object.entries(row)) {\n    replacements[normalize(key)] = value == null ? '' : String(value);\n  }\n\n  let renderedBody = String(template).replace(placeholderRegex, (_, token) => {\n    return replacements[normalize(token)] ?? '';\n  });\n\n  // Strip HTML tags for plain text\n  renderedBody = renderedBody.replace(/<[^>]*>/g, '').trim();\n\n  newItems.push({\n    json: {\n      email: resolveFieldValue(row, emailCol),\n      body: renderedBody,          // just \"body\" ✅\n    },\n    pairedItem: i,\n  });\n}\n\nreturn newItems;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1920, 2688],
+      "id": "fb610254-fe21-4b19-b42b-99eccd836279",
+      "name": "Code in JavaScript8"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Is CSV?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is CSV?1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is XLSX or XLSM?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract CSV1": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is XLSX or XLSM?1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is XLS?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract XLSX1": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is XLS?1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Unsupported Type1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract XLS1": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send email1": {
+      "main": [
+        [
+          {
+            "node": "Respond Success1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Use AI?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use AI?": {
+      "main": [
+        [
+          {
+            "node": "Is CSV?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Skip AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is CSV?": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is XLSX or XLSM?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract CSV": {
+      "main": [
+        [
+          {
+            "node": "Prepare AI Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare AI Summary": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is XLSX or XLSM?": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is XLS?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract XLSX": {
+      "main": [
+        [
+          {
+            "node": "Prepare AI Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is XLS?": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript5",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Unsupported Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract XLS": {
+      "main": [
+        [
+          {
+            "node": "Prepare AI Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond with Suggestion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Extract CSV1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Extract XLSX1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Extract XLS1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Extract CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript4": {
+      "main": [
+        [
+          {
+            "node": "Extract XLSX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript5": {
+      "main": [
+        [
+          {
+            "node": "Extract XLS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send email": {
+      "main": [
+        [
+          {
+            "node": "Respond Success1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript7",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript7": {
+      "main": [
+        [
+          {
+            "node": "Send email1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript8": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5ac540f246555ff9b5bd333d5d4218d2b3941971e6fcb0bfe81226fbae0665b2"
+  }
+}
