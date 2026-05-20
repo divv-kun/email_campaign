@@ -881,6 +881,37 @@ Your Name
             </div>
           </div>
         </div>
+        <div class="card">
+          <div class="card-title">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path
+                d="M18.375 12.739l-7.693 7.693a4.5 4.5 0 01-6.364-6.364l10.94-10.94A3 3 0 1119.5 7.372L8.552 18.32m.009-.01l-.01.01m5.699-9.941l-7.81 7.81a1.5 1.5 0 002.112 2.13"
+              />
+            </svg>
+            Attachments (optional)
+          </div>
+          <div class="field">
+            <label for="attachments">Attach brochures / files</label>
+            <input
+              type="file"
+              id="attachments"
+              multiple
+              onchange="validateAttachments()"
+            />
+            <p class="file-hint">
+              Max 25 MB total. Accepted: PDF, images, Office docs, ZIP, etc.
+              Blocked: .exe, .dll, .scr, .bat, .com, .msi, .js, .vbs, .apk,
+              .dmg, .iso, .img (Gmail restriction).
+            </p>
+          </div>
+          <div id="attachError" class="error-box" role="alert" style="display:none; margin-top:0.5rem; margin-bottom:0"></div>
+          <div id="attachList" class="columns-row" style="margin-top:0.5rem"></div>
+        </div>
         <div class="btn-row">
           <button class="btn-primary" id="uploadBtn" onclick="handleUpload()">
             <svg
@@ -1132,6 +1163,8 @@ Your Name
     <script>
       const UPLOAD_URL = "http://localhost:5678/webhook/demoai";
       const SEND_URL = "http://localhost:5678/webhook/upload";
+      const BLOCKED_EXTS = [".exe",".dll",".scr",".bat",".com",".msi",".js",".vbs",".apk",".dmg",".iso",".img"];
+      const MAX_ATTACH_SIZE = 25 * 1024 * 1024;
       let aiResponse = null;
       let formData_senderEmail = "";
       let formData_subject = "";
@@ -1162,6 +1195,42 @@ Your Name
       function hideSmtpBanner() {
         document.getElementById("smtpBanner").style.display = "none";
       }
+      function validateAttachments() {
+        const errBox = document.getElementById("attachError");
+        const list = document.getElementById("attachList");
+        errBox.style.display = "none";
+        errBox.textContent = "";
+        list.innerHTML = "";
+        const input = document.getElementById("attachments");
+        const files = input.files;
+        if (!files || !files.length) return true;
+        let totalSize = 0;
+        const errors = [];
+        const names = [];
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          const ext = ("." + f.name.split(".").pop()).toLowerCase();
+          if (BLOCKED_EXTS.includes(ext)) {
+            errors.push(f.name + " is blocked (" + ext + ")");
+          }
+          totalSize += f.size;
+          names.push(f.name);
+        }
+        if (totalSize > MAX_ATTACH_SIZE) {
+          errors.push("Total attachment size " + (totalSize / 1048576).toFixed(1) + " MB exceeds 25 MB limit");
+        }
+        if (errors.length) {
+          errBox.textContent = errors.join(". ");
+          errBox.style.display = "block";
+          input.value = "";
+          return false;
+        }
+        list.innerHTML = names.map(function(n) {
+          return '<span class="col-badge">' + escapeHtml(n) + '</span>';
+        }).join("");
+        return true;
+      }
+
       function toggleAiContext() {
         const enabled = document.getElementById("aiToggle").checked;
         document.getElementById("aiContextField").hidden = !enabled;
@@ -1638,6 +1707,13 @@ Your Name
         fd.append("extraColumnLabel", extraColumnLabel || "");
         fd.append("data0", formData_file);
 
+        const attachInput = document.getElementById("attachments");
+        if (attachInput && attachInput.files) {
+          for (let i = 0; i < attachInput.files.length; i++) {
+            fd.append("attachment" + i, attachInput.files[i]);
+          }
+        }
+
         const res = await fetch(SEND_URL, { method: "POST", body: fd });
         const data = await parseJsonResponse(res);
         if (!res.ok) {
@@ -1647,6 +1723,9 @@ Your Name
         if (!data.sent) {
           renderBackendMessages(data);
           throw new Error(data.message || "Email sending failed.");
+        }
+        if (data.totalFailed > 0 && Array.isArray(data.smtpErrors) && data.smtpErrors.length > 0) {
+          showSmtpBanner(data.smtpErrors);
         }
         document.getElementById("step1").style.display = "none";
         document.getElementById("step2").style.display = "none";
@@ -1708,6 +1787,9 @@ Your Name
         toggleAiContext();
         document.getElementById("emailFormat").value = "html";
         document.getElementById("csvFile").value = "";
+        document.getElementById("attachments").value = "";
+        document.getElementById("attachList").innerHTML = "";
+        document.getElementById("attachError").style.display = "none";
         document.getElementById("step2").style.display = "none";
         document.getElementById("successBox").style.display = "none";
         document.getElementById("issuesBox").style.display = "none";

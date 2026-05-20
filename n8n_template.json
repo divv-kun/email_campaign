@@ -1,0 +1,1833 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "demoai",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": false
+        }
+      },
+      "id": "wh-ai-001",
+      "name": "AI Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        352,
+        3776
+      ],
+      "webhookId": "demoai-wh"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "use-ai",
+              "leftValue": "={{ $json.body.useAI === true || $json.body.useAI === \"true\" }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ai-use-001",
+      "name": "Use AI?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        576,
+        3776
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ ({ skipAI: true, senderEmail: $json.body.senderEmail, subject: $json.body.subject, template: $json.body.template, context: $json.body.context ?? \"\", emailFormat: $json.body.emailFormat ?? \"html\" }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "ai-skip-001",
+      "name": "Respond Skip AI",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        800,
+        3968
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "csv-check",
+              "leftValue": "={{ (() => { const key = Object.keys($binary).find(k => /^data/.test(k)); return key ? ($binary[key].fileExtension || \"\").toLowerCase() : \"\"; })() }}",
+              "rightValue": "csv",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ai-csv-001",
+      "name": "AI Is CSV?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        800,
+        3776
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "xlsx-check",
+              "leftValue": "={{ (() => { const key = Object.keys($binary).find(k => /^data/.test(k)); if (!key) return false; return [\"xlsx\", \"xlsm\"].includes((($binary[key].fileExtension || \"\")).toLowerCase()); })() }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ai-xlsx-001",
+      "name": "AI Is XLSX?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1024,
+        3968
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "xls-check",
+              "leftValue": "={{ (() => { const key = Object.keys($binary).find(k => /^data/.test(k)); return key ? (($binary[key].fileExtension || \"\").toLowerCase()) : \"\"; })() }}",
+              "rightValue": "xls",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ai-xls-001",
+      "name": "AI Is XLS?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1248,
+        4064
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ ({ mappingValid: false, mappingErrors: [\"Unsupported file type. Supported types: csv, xlsx, xlsm, xls\"] }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "ai-unsup-001",
+      "name": "AI Unsupported Type",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1472,
+        4160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const binaryData = $input.last().binary;\nconst jsonData = $input.last().json;\nlet output = [];\nObject.keys(binaryData).forEach(key => {\n  if (/^data/.test(key)) {\n    output.push({ json: jsonData, binary: { data: binaryData[key] } });\n  }\n});\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        3776
+      ],
+      "id": "ai-split-001",
+      "name": "AI Split Binary"
+    },
+    {
+      "parameters": {
+        "jsCode": "const binaryData = $input.last().binary;\nconst jsonData = $input.last().json;\nlet output = [];\nObject.keys(binaryData).forEach(key => {\n  if (/^data/.test(key)) {\n    output.push({ json: jsonData, binary: { data: binaryData[key] } });\n  }\n});\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        3968
+      ],
+      "id": "ai-split-xlsx-001",
+      "name": "AI Split Binary XLSX"
+    },
+    {
+      "parameters": {
+        "jsCode": "const binaryData = $input.last().binary;\nconst jsonData = $input.last().json;\nlet output = [];\nObject.keys(binaryData).forEach(key => {\n  if (/^data/.test(key)) {\n    output.push({ json: jsonData, binary: { data: binaryData[key] } });\n  }\n});\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        4160
+      ],
+      "id": "ai-split-xls-001",
+      "name": "AI Split Binary XLS"
+    },
+    {
+      "parameters": {
+        "options": {
+          "enableBOM": true
+        }
+      },
+      "id": "ai-excsv-001",
+      "name": "AI Extract CSV",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1696,
+        3680
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {}
+      },
+      "id": "ai-exxlsx-001",
+      "name": "AI Extract XLSX",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1696,
+        3872
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "xls",
+        "options": {}
+      },
+      "id": "ai-exxls-001",
+      "name": "AI Extract XLS",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1696,
+        4064
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $('AI Webhook').first().json.body || {};\nconst firstItem = items[0]?.json ?? {};\nconst headers = Object.keys(firstItem);\nconst sampleRow = firstItem;\nreturn [{\n  json: {\n    headers,\n    sampleRow,\n    userTemplate: body.template || '',\n    context: body.context || 'general email campaign',\n    emailFormat: body.emailFormat || 'html'\n  }\n}];"
+      },
+      "id": "ai-prep-001",
+      "name": "Prepare AI Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        3776
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"emailColumn\": { \"type\": \"string\", \"description\": \"The column name containing email addresses\" },\n    \"nameColumn\": { \"type\": \"string\", \"description\": \"The column name containing the recipient's name\" },\n    \"extraColumn\": { \"type\": \"string\", \"description\": \"Another useful personalization column like company, university, department or course. Return empty string if none.\" },\n    \"extraColumnLabel\": { \"type\": \"string\", \"description\": \"What the extra column represents, such as company, university, department or course. Return empty string if none.\" },\n    \"templateIssues\": { \"type\": \"string\", \"description\": \"Problems found in the provided template. Return empty string if the template is already fine.\" },\n    \"correctedTemplate\": { \"type\": \"string\", \"description\": \"A corrected version of the user's template that preserves the user's intent.\" },\n    \"suggestedTemplate\": { \"type\": \"string\", \"description\": \"A stronger improved template suggestion tailored to the campaign context.\" }\n  },\n  \"required\": [\"emailColumn\", \"nameColumn\", \"correctedTemplate\", \"suggestedTemplate\"]\n}"
+      },
+      "id": "ai-parser-001",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2280,
+        4000
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Headers: {{ JSON.stringify($json.headers) }}\nSample row: {{ JSON.stringify($json.sampleRow) }}\nEmail format: {{ $json.emailFormat }}\nUser template: {{ $json.userTemplate }}\nCampaign context: {{ $json.context }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an email campaign assistant.\n\nDo exactly these tasks and nothing else:\n1. Identify the column holding recipient email addresses and the column holding recipient names. If there is another useful personalization column, return it as extraColumn and describe it in extraColumnLabel.\n2. Validate the user template for the provided email format. If placeholders or formatting are wrong, correct the template and explain the issue briefly in templateIssues. If it is already acceptable, return templateIssues as an empty string and return the original template as correctedTemplate.\n3. Create a stronger suggestedTemplate tailored to the campaign context.\n\nUse placeholders like {{name}} and either a specific header placeholder or {{extra}} when relevant. Return only the structured output.",
+          "maxIterations": 4
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        2144,
+        3776
+      ],
+      "id": "ai-agent-001",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "xiaomi/mimo-v2.5-pro-full",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        2152,
+        4000
+      ],
+      "id": "ai-model-001",
+      "name": "ZenLLM Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "zenllm-cred-001",
+          "name": "ZenLLM API account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "ai-resp-001",
+      "name": "Respond with Suggestion",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2496,
+        3776
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "upload",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": false
+        }
+      },
+      "id": "wh-send-001",
+      "name": "Send Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        352,
+        2880
+      ],
+      "webhookId": "upload-wh"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "csv-check",
+              "leftValue": "={{ (() => { const key = Object.keys($binary).find(k => /^data/.test(k)); return key ? ($binary[key].fileExtension || \"\").toLowerCase() : \"\"; })() }}",
+              "rightValue": "csv",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "snd-csv-001",
+      "name": "Send Is CSV?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        576,
+        2880
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "xlsx-check",
+              "leftValue": "={{ (() => { const key = Object.keys($binary).find(k => /^data/.test(k)); if (!key) return false; return [\"xlsx\", \"xlsm\"].includes((($binary[key].fileExtension || \"\")).toLowerCase()); })() }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "snd-xlsx-001",
+      "name": "Send Is XLSX?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        800,
+        3072
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "xls-check",
+              "leftValue": "={{ (() => { const key = Object.keys($binary).find(k => /^data/.test(k)); return key ? (($binary[key].fileExtension || \"\").toLowerCase()) : \"\"; })() }}",
+              "rightValue": "xls",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "snd-xls-001",
+      "name": "Send Is XLS?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1024,
+        3168
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ ({ sent: false, message: \"Unsupported file type. Supported types: csv, xlsx, xlsm, xls\" }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "snd-unsup-001",
+      "name": "Send Unsupported Type",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1248,
+        3264
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const binaryData = $input.last().binary;\nconst jsonData = $input.last().json;\nlet output = [];\nObject.keys(binaryData).forEach(key => {\n  if (/^data/.test(key)) {\n    output.push({ json: jsonData, binary: { data: binaryData[key] } });\n  }\n});\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        2880
+      ],
+      "id": "snd-split-001",
+      "name": "Send Split Binary"
+    },
+    {
+      "parameters": {
+        "jsCode": "const binaryData = $input.last().binary;\nconst jsonData = $input.last().json;\nlet output = [];\nObject.keys(binaryData).forEach(key => {\n  if (/^data/.test(key)) {\n    output.push({ json: jsonData, binary: { data: binaryData[key] } });\n  }\n});\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        3072
+      ],
+      "id": "snd-split-xlsx-001",
+      "name": "Send Split Binary XLSX"
+    },
+    {
+      "parameters": {
+        "jsCode": "const binaryData = $input.last().binary;\nconst jsonData = $input.last().json;\nlet output = [];\nObject.keys(binaryData).forEach(key => {\n  if (/^data/.test(key)) {\n    output.push({ json: jsonData, binary: { data: binaryData[key] } });\n  }\n});\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        3264
+      ],
+      "id": "snd-split-xls-001",
+      "name": "Send Split Binary XLS"
+    },
+    {
+      "parameters": {
+        "options": {
+          "enableBOM": true
+        }
+      },
+      "id": "snd-excsv-001",
+      "name": "Send Extract CSV",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1472,
+        2784
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {}
+      },
+      "id": "snd-exxlsx-001",
+      "name": "Send Extract XLSX",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1472,
+        2976
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "xls",
+        "options": {}
+      },
+      "id": "snd-exxls-001",
+      "name": "Send Extract XLS",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1472,
+        3168
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "html-check",
+              "leftValue": "={{ $('Send Webhook').item.json.body.emailFormat }}",
+              "rightValue": "html",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1700,
+        2880
+      ],
+      "id": "snd-fmt-001",
+      "name": "HTML or Text?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $('Send Webhook').first().json.body || {};\nconst template = body.body || body.chosenTemplate || body.template || '';\nconst emailCol = body.emailColumn || 'email';\n\nconst normalize = (value) => String(value || '').trim().replace(/^\\uFEFF/, '').toLowerCase();\n\nconst resolveFieldValue = (row, target) => {\n  if (!target) return '';\n  const desired = normalize(target);\n  for (const [key, value] of Object.entries(row)) {\n    if (normalize(key) === desired) return value ?? '';\n  }\n  return '';\n};\n\nconst placeholderRegex = /\\{\\{\\s*([^}]+?)\\s*\\}\\}/g;\nconst newItems = [];\n\nfor (let i = 0; i < items.length; i++) {\n  const row = items[i].json || {};\n  const replacements = {};\n  for (const [key, value] of Object.entries(row)) {\n    if (key.startsWith('_')) continue;\n    replacements[normalize(key)] = value == null ? '' : String(value);\n  }\n  const renderedBody = String(template).replace(placeholderRegex, (_, token) => replacements[normalize(token)] ?? '');\n  newItems.push({\n    json: { email: resolveFieldValue(row, emailCol), body: renderedBody, smtpIndex: i % 10 },\n    binary: items[i].binary || {},\n    pairedItem: i\n  });\n}\nreturn newItems;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1940,
+        2784
+      ],
+      "id": "snd-render-html-001",
+      "name": "Render HTML Template"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $('Send Webhook').first().json.body || {};\nconst template = body.body || body.chosenTemplate || body.template || '';\nconst emailCol = body.emailColumn || 'email';\n\nconst normalize = (value) => String(value || '').trim().replace(/^\\uFEFF/, '').toLowerCase();\n\nconst resolveFieldValue = (row, target) => {\n  if (!target) return '';\n  const desired = normalize(target);\n  for (const [key, value] of Object.entries(row)) {\n    if (normalize(key) === desired) return value ?? '';\n  }\n  return '';\n};\n\nconst placeholderRegex = /\\{\\{\\s*([^}]+?)\\s*\\}\\}/g;\nconst newItems = [];\n\nfor (let i = 0; i < items.length; i++) {\n  const row = items[i].json || {};\n  const replacements = {};\n  for (const [key, value] of Object.entries(row)) {\n    if (key.startsWith('_')) continue;\n    replacements[normalize(key)] = value == null ? '' : String(value);\n  }\n  let renderedBody = String(template).replace(placeholderRegex, (_, token) => replacements[normalize(token)] ?? '');\n  renderedBody = renderedBody.replace(/<[^>]*>/g, '').trim();\n  newItems.push({\n    json: { email: resolveFieldValue(row, emailCol), body: renderedBody, smtpIndex: i % 10 },\n    binary: items[i].binary || {},\n    pairedItem: i\n  });\n}\nreturn newItems;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1940,
+        2976
+      ],
+      "id": "snd-render-txt-001",
+      "name": "Render Text Template"
+    },
+    {
+      "parameters": {
+        "jsCode": "const BLOCKED = ['.exe','.dll','.scr','.bat','.com','.msi','.js','.vbs','.apk','.dmg','.iso','.img'];\nconst binaryData = $('Send Webhook').first().binary || {};\nconst attachmentKeys = Object.keys(binaryData).filter(k => k.startsWith('attachment'));\nconst validAttachments = [];\nfor (const key of attachmentKeys) {\n  const file = binaryData[key];\n  const ext = ('.' + (file.fileExtension || '')).toLowerCase();\n  if (!BLOCKED.includes(ext)) validAttachments.push(key);\n}\nconst output = [];\nfor (let i = 0; i < items.length; i++) {\n  const item = items[i];\n  const binary = { ...(item.binary || {}) };\n  for (const key of validAttachments) {\n    binary[key] = binaryData[key];\n  }\n  output.push({ json: item.json, binary, pairedItem: i });\n}\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2180,
+        2880
+      ],
+      "id": "snd-attach-001",
+      "name": "Prepare Attachments"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "rules": [
+            {
+              "outputKey": "0",
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.smtpIndex }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "1",
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.smtpIndex }}",
+                    "rightValue": 1,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "2",
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.smtpIndex }}",
+                    "rightValue": 2,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "3",
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.smtpIndex }}",
+                    "rightValue": 3,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "4",
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.smtpIndex }}",
+                    "rightValue": 4,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "5",
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.smtpIndex }}",
+                    "rightValue": 5,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "6",
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.smtpIndex }}",
+                    "rightValue": 6,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "7",
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.smtpIndex }}",
+                    "rightValue": 7,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "8",
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.smtpIndex }}",
+                    "rightValue": 8,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "9",
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.smtpIndex }}",
+                    "rightValue": 9,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        2420,
+        2880
+      ],
+      "id": "snd-switch-001",
+      "name": "Route to SMTP"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Send Webhook').item.json.body.senderEmail }}",
+        "toEmail": "={{ $json.email }}",
+        "subject": "={{ $('Send Webhook').item.json.body.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false,
+          "attachments": "={{ Object.keys($binary || {}).filter(k => k.startsWith('attachment')).join(',') }}"
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2660,
+        2592
+      ],
+      "id": "smtp-0",
+      "name": "SMTP-0",
+      "credentials": {
+        "smtp": {
+          "id": "smtp-cred-0",
+          "name": "SMTP Account 0"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Send Webhook').item.json.body.senderEmail }}",
+        "toEmail": "={{ $json.email }}",
+        "subject": "={{ $('Send Webhook').item.json.body.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false,
+          "attachments": "={{ Object.keys($binary || {}).filter(k => k.startsWith('attachment')).join(',') }}"
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2660,
+        2672
+      ],
+      "id": "smtp-1",
+      "name": "SMTP-1",
+      "credentials": {
+        "smtp": {
+          "id": "smtp-cred-1",
+          "name": "SMTP Account 1"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Send Webhook').item.json.body.senderEmail }}",
+        "toEmail": "={{ $json.email }}",
+        "subject": "={{ $('Send Webhook').item.json.body.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false,
+          "attachments": "={{ Object.keys($binary || {}).filter(k => k.startsWith('attachment')).join(',') }}"
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2660,
+        2752
+      ],
+      "id": "smtp-2",
+      "name": "SMTP-2",
+      "credentials": {
+        "smtp": {
+          "id": "smtp-cred-2",
+          "name": "SMTP Account 2"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Send Webhook').item.json.body.senderEmail }}",
+        "toEmail": "={{ $json.email }}",
+        "subject": "={{ $('Send Webhook').item.json.body.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false,
+          "attachments": "={{ Object.keys($binary || {}).filter(k => k.startsWith('attachment')).join(',') }}"
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2660,
+        2832
+      ],
+      "id": "smtp-3",
+      "name": "SMTP-3",
+      "credentials": {
+        "smtp": {
+          "id": "smtp-cred-3",
+          "name": "SMTP Account 3"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Send Webhook').item.json.body.senderEmail }}",
+        "toEmail": "={{ $json.email }}",
+        "subject": "={{ $('Send Webhook').item.json.body.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false,
+          "attachments": "={{ Object.keys($binary || {}).filter(k => k.startsWith('attachment')).join(',') }}"
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2660,
+        2912
+      ],
+      "id": "smtp-4",
+      "name": "SMTP-4",
+      "credentials": {
+        "smtp": {
+          "id": "smtp-cred-4",
+          "name": "SMTP Account 4"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Send Webhook').item.json.body.senderEmail }}",
+        "toEmail": "={{ $json.email }}",
+        "subject": "={{ $('Send Webhook').item.json.body.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false,
+          "attachments": "={{ Object.keys($binary || {}).filter(k => k.startsWith('attachment')).join(',') }}"
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2660,
+        2992
+      ],
+      "id": "smtp-5",
+      "name": "SMTP-5",
+      "credentials": {
+        "smtp": {
+          "id": "smtp-cred-5",
+          "name": "SMTP Account 5"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Send Webhook').item.json.body.senderEmail }}",
+        "toEmail": "={{ $json.email }}",
+        "subject": "={{ $('Send Webhook').item.json.body.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false,
+          "attachments": "={{ Object.keys($binary || {}).filter(k => k.startsWith('attachment')).join(',') }}"
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2660,
+        3072
+      ],
+      "id": "smtp-6",
+      "name": "SMTP-6",
+      "credentials": {
+        "smtp": {
+          "id": "smtp-cred-6",
+          "name": "SMTP Account 6"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Send Webhook').item.json.body.senderEmail }}",
+        "toEmail": "={{ $json.email }}",
+        "subject": "={{ $('Send Webhook').item.json.body.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false,
+          "attachments": "={{ Object.keys($binary || {}).filter(k => k.startsWith('attachment')).join(',') }}"
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2660,
+        3152
+      ],
+      "id": "smtp-7",
+      "name": "SMTP-7",
+      "credentials": {
+        "smtp": {
+          "id": "smtp-cred-7",
+          "name": "SMTP Account 7"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Send Webhook').item.json.body.senderEmail }}",
+        "toEmail": "={{ $json.email }}",
+        "subject": "={{ $('Send Webhook').item.json.body.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false,
+          "attachments": "={{ Object.keys($binary || {}).filter(k => k.startsWith('attachment')).join(',') }}"
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2660,
+        3232
+      ],
+      "id": "smtp-8",
+      "name": "SMTP-8",
+      "credentials": {
+        "smtp": {
+          "id": "smtp-cred-8",
+          "name": "SMTP Account 8"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Send Webhook').item.json.body.senderEmail }}",
+        "toEmail": "={{ $json.email }}",
+        "subject": "={{ $('Send Webhook').item.json.body.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false,
+          "attachments": "={{ Object.keys($binary || {}).filter(k => k.startsWith('attachment')).join(',') }}"
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2660,
+        3312
+      ],
+      "id": "smtp-9",
+      "name": "SMTP-9",
+      "credentials": {
+        "smtp": {
+          "id": "smtp-cred-9",
+          "name": "SMTP Account 9"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "snd-done-001",
+      "name": "Respond Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2900,
+        2880
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = [];\nfor (const item of items) {\n  const json = item.json || {};\n  const hasError = json.error || (json.statusCode && json.statusCode >= 400) || (json.message && /error|fail|reject/i.test(json.message));\n  if (hasError) {\n    results.push({ json: { email: json.email || json.toEmail || 'unknown', success: false, error: json.error?.message || json.error || json.message || 'SMTP send failed', smtpIndex: json.smtpIndex ?? -1 } });\n  } else {\n    results.push({ json: { email: json.email || json.toEmail || 'unknown', success: true, error: '', smtpIndex: json.smtpIndex ?? -1 } });\n  }\n}\nreturn results;"
+      },
+      "id": "snd-collect-001",
+      "name": "Collect Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2900,
+        2880
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "let totalSent = 0;\nlet totalFailed = 0;\nconst failedEmails = [];\nconst smtpErrors = [];\nfor (const item of items) {\n  const json = item.json || {};\n  if (json.success) {\n    totalSent++;\n  } else {\n    totalFailed++;\n    if (json.email) failedEmails.push(json.email);\n    if (json.error) smtpErrors.push(json.email + ': ' + json.error);\n  }\n}\nreturn [{ json: { sent: true, message: 'Emails processed: ' + totalSent + ' sent, ' + totalFailed + ' failed (10 SMTP parallel channels)', totalSent, totalFailed, failedEmails, smtpErrors } }];"
+      },
+      "id": "snd-aggregate-001",
+      "name": "Aggregate Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        2880
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "snd-noop-001",
+      "name": "SMTP Noop",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2660,
+        4912
+      ]
+    }
+  ],
+  "connections": {
+    "AI Webhook": {
+      "main": [
+        [
+          {
+            "node": "Use AI?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use AI?": {
+      "main": [
+        [
+          {
+            "node": "AI Is CSV?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Skip AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Is CSV?": {
+      "main": [
+        [
+          {
+            "node": "AI Split Binary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Is XLSX?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Split Binary": {
+      "main": [
+        [
+          {
+            "node": "AI Extract CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Split Binary XLSX": {
+      "main": [
+        [
+          {
+            "node": "AI Extract XLSX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Split Binary XLS": {
+      "main": [
+        [
+          {
+            "node": "AI Extract XLS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Extract CSV": {
+      "main": [
+        [
+          {
+            "node": "Prepare AI Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Extract XLSX": {
+      "main": [
+        [
+          {
+            "node": "Prepare AI Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Extract XLS": {
+      "main": [
+        [
+          {
+            "node": "Prepare AI Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Is XLSX?": {
+      "main": [
+        [
+          {
+            "node": "AI Split Binary XLSX",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Is XLS?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Is XLS?": {
+      "main": [
+        [
+          {
+            "node": "AI Split Binary XLS",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Unsupported Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare AI Summary": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond with Suggestion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ZenLLM Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Webhook": {
+      "main": [
+        [
+          {
+            "node": "Send Is CSV?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Is CSV?": {
+      "main": [
+        [
+          {
+            "node": "Send Split Binary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Is XLSX?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Split Binary": {
+      "main": [
+        [
+          {
+            "node": "Send Extract CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Split Binary XLSX": {
+      "main": [
+        [
+          {
+            "node": "Send Extract XLSX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Split Binary XLS": {
+      "main": [
+        [
+          {
+            "node": "Send Extract XLS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Extract CSV": {
+      "main": [
+        [
+          {
+            "node": "HTML or Text?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Extract XLSX": {
+      "main": [
+        [
+          {
+            "node": "HTML or Text?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Extract XLS": {
+      "main": [
+        [
+          {
+            "node": "HTML or Text?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Is XLSX?": {
+      "main": [
+        [
+          {
+            "node": "Send Split Binary XLSX",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Is XLS?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Is XLS?": {
+      "main": [
+        [
+          {
+            "node": "Send Split Binary XLS",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Unsupported Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML or Text?": {
+      "main": [
+        [
+          {
+            "node": "Render HTML Template",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Render Text Template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render HTML Template": {
+      "main": [
+        [
+          {
+            "node": "Prepare Attachments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render Text Template": {
+      "main": [
+        [
+          {
+            "node": "Prepare Attachments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Attachments": {
+      "main": [
+        [
+          {
+            "node": "Route to SMTP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route to SMTP": {
+      "main": [
+        [
+          {
+            "node": "SMTP-0",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SMTP-1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SMTP-2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SMTP-3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SMTP-4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SMTP-5",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SMTP-6",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SMTP-7",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SMTP-8",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SMTP-9",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        [
+          {
+            "node": "SMTP Noop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMTP-0": {
+      "main": [
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMTP-1": {
+      "main": [
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMTP-2": {
+      "main": [
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMTP-3": {
+      "main": [
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMTP-4": {
+      "main": [
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMTP-5": {
+      "main": [
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMTP-6": {
+      "main": [
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMTP-7": {
+      "main": [
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMTP-8": {
+      "main": [
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMTP-9": {
+      "main": [
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMTP Noop": {
+      "main": [
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Results": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Results": {
+      "main": [
+        [
+          {
+            "node": "Respond Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "email-campaign-v2"
+  }
+}
